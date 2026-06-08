@@ -1,0 +1,26 @@
+# colcon build artifacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+
+# Compiled objects / libraries
+*.o
+*.so
+*.a
+*.dll
+*.dylib
+*.exe
+
+# Editor / IDE
+.vscode/browse.vc.db*
+.vscode/*.db
+*.swp
+*~
+
+# macOS
+.DS_Store
