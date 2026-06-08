@@ -1,7 +1,7 @@
 # Hunter Robot Simulation — ROS 2 Jazzy + Gazebo Harmonic
 
 URDF description and Gazebo Harmonic simulation for the **AgileX Hunter V2** — an Ackermann-steered
-mobile robot — running on **ROS 2 Jazzy Jalisco** with `ros2_control` and `tricycle_controller`.
+mobile robot — running on **ROS 2 Jazzy Jalisco** with `ros2_control` and `ackermann_steering_controller`.
 
 > **Note:** This repository is a migration of the original
 > [LCAS/hunter_robot](https://github.com/LCAS/hunter_robot) (ROS 2 Humble + Gazebo Classic)
@@ -14,10 +14,10 @@ Official robot: [AgileX Hunter V2](https://global.agilex.ai/products/hunter-2-0)
 
 ## Features
 
-- Ackermann steering simulated via `tricycle_controller/TricycleController`
+- True Ackermann steering via `ackermann_steering_controller/AckermannSteeringController`
 - Full `ros2_control` integration with `gz_ros2_control/GazeboSimSystem` hardware plugin
+- All four actuated joints independently commanded (no mimic joints)
 - URDF with simple-primitive collision geometry (DARTsim-compatible)
-- Mimic joints (`rear_right_wheel`, `front_right_steering`) driven by gz_ros2_control P-controller
 - Gazebo Harmonic Ogre2 materials (explicit `<gazebo reference>` colour blocks)
 - RViz2 visualisation launch
 
@@ -41,7 +41,7 @@ sudo apt install \
   ros-jazzy-gz-ros2-control \
   ros-jazzy-ros2-control \
   ros-jazzy-ros2-controllers \
-  ros-jazzy-tricycle-controller \
+  ros-jazzy-ackermann-steering-controller \
   ros-jazzy-teleop-twist-keyboard \
   ros-jazzy-robot-state-publisher \
   ros-jazzy-rviz2 \
@@ -113,21 +113,21 @@ ros2 control list_controllers
 
 Expected output:
 ```
-joint_state_broadcaster[joint_state_broadcaster/JointStateBroadcaster] active
-ackermann_like_controller[tricycle_controller/TricycleController]       active
+joint_state_broadcaster[joint_state_broadcaster/JointStateBroadcaster]                        active
+ackermann_like_controller[ackermann_steering_controller/AckermannSteeringController]           active
 ```
 
 ### Teleop control
 
-> **Important:** Jazzy's `tricycle_controller` always subscribes to `TwistStamped`.
-> You must pass `-p stamped:=true` and `-p use_sim_time:=true`.
+> **Important:** `ackermann_steering_controller` subscribes to `TwistStamped` on the
+> `~/reference` topic (not `~/cmd_vel`). Pass `-p stamped:=true` and `-p use_sim_time:=true`.
 
 ```bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard \
   --ros-args \
   -p stamped:=true \
   -p use_sim_time:=true \
-  --remap cmd_vel:=/ackermann_like_controller/cmd_vel
+  --remap cmd_vel:=/ackermann_like_controller/reference
 ```
 
 | Key | Action |
@@ -150,11 +150,12 @@ Key parameters:
 | Parameter | Value | Notes |
 |-----------|-------|-------|
 | `update_rate` | 1000 Hz | Matches Gazebo Harmonic default physics step |
-| `traction_joint_name` | `rear_left_wheel_joint` | Driven wheel; right rear is mimic |
-| `steering_joint_name` | `front_left_steering_joint` | Commanded steering; right is mimic |
-| `wheel_radius` | 0.165 m | |
+| `traction_joints_names` | `[rear_right_wheel_joint, rear_left_wheel_joint]` | Both rear wheels independently commanded |
+| `steering_joints_names` | `[front_right_steering_joint, front_left_steering_joint]` | Both front wheels independently commanded |
+| `traction_wheels_radius` | 0.165 m | |
 | `wheelbase` | 0.65 m | |
-| `cmd_vel_timeout` | 500 ms | Robot stops if no command received |
+| `traction_track_width` | 0.585 m | Rear axle centre-to-centre |
+| `reference_timeout` | 0.5 s | Robot stops if no command received |
 
 ---
 
@@ -162,7 +163,6 @@ Key parameters:
 
 | Warning | Cause | Impact |
 |---------|-------|--------|
-| `Attempting to create mimic constraint ... not supported` | DARTsim rejects URDF-level mimic physics constraints | None — gz_ros2_control handles mimic via its own P-controller |
 | `QML: Binding loop detected` | Qt/QML GUI cosmetic issue | None |
 
 ---
@@ -172,8 +172,8 @@ Key parameters:
 | Parameter | Value |
 |-----------|-------|
 | Type | Ackermann-steered 4-wheel |
-| Drive | Rear-wheel drive (2-wheel, mimic) |
-| Steering | Front-wheel (2-wheel Ackermann, mimic) |
+| Drive | Rear-wheel drive (both rear wheels independently velocity-controlled) |
+| Steering | Front-wheel Ackermann (both front joints independently position-controlled) |
 | Wheel radius | 0.165 m |
 | Wheelbase | 0.65 m |
 | Track width | 0.585 m |
@@ -184,7 +184,7 @@ Key parameters:
 ## References
 
 - [gz_ros2_control](https://github.com/ros-controls/gz_ros2_control)
-- [ros2_controllers / tricycle_controller](https://github.com/ros-controls/ros2_controllers/tree/master/tricycle_controller)
+- [ros2_controllers / ackermann_steering_controller](https://github.com/ros-controls/ros2_controllers/tree/master/ackermann_steering_controller)
 - [ros_gz (ros_gz_bridge, ros_gz_sim)](https://github.com/gazebosim/ros_gz)
 - [ros2_control Getting Started — Jazzy](https://control.ros.org/jazzy/doc/getting_started/getting_started.html)
 - [AgileX Hunter V2 reference URDF](https://github.com/agilexrobotics/ugv_gazebo_sim/blob/master/hunter/hunter2_base/urdf/hunter2_base_gazebo.xacro)

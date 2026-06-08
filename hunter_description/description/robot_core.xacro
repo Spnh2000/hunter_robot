@@ -70,7 +70,6 @@
     <axis xyz="0 0 -1"/>
     <dynamics damping="0.2" friction="0.0"/>
     <limit effort="200.0" velocity="10.0"/>
-    <mimic joint="rear_left_wheel_joint" multiplier="1" offset="0"/>
   </joint>
   <xacro:gazebo_friction reference="rear_right_wheel"/>
 
@@ -115,7 +114,6 @@
     <axis   xyz="0 1 0" />
     <limit  lower="-${max_steer_angle_central}"  upper="${max_steer_angle_central}"  effort="50.0"  velocity="10.0" />
     <dynamics damping="0.2"/>
-    <mimic joint="front_left_steering_joint" multiplier="1" offset="0"/>
   </joint>
   
   <link name="front_right_wheel">
